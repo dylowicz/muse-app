@@ -30,10 +30,10 @@
 # copy that is out: server/update/contract.ts holds it. Read it before you change this file.
 
 # An older Muse reads the next line to see what this installs (server/update/contract.ts).
-MUSE_VERSION='0.3.0'
+MUSE_VERSION='0.3.1'
 # Where the files of this version are, and the SHA-256 of its archive.
-MUSE_BASE_URL='https://github.com/dylowicz/muse-app/releases/download/v0.3.0'
-MUSE_ARCHIVE_SHA256='8d36b5015b23d1f8c15a3eae31295642e0b1fbf7b358edbcca77debc61797e84'
+MUSE_BASE_URL='https://github.com/dylowicz/muse-app/releases/download/v0.3.1'
+MUSE_ARCHIVE_SHA256='c8dbfc5b86751040736a57e9c3f8153e2e47694f6bfff5171df76bc024d37a79'
 
 # The pinned programs. Each line: version, address, SHA-256 of the download.
 BUN_VERSION='1.5.0'
@@ -346,11 +346,12 @@ show() {
   exit 0
 }
 
-# Something that listens on the port is Muse only when it runs from this install's folder.
+# Something that listens on the port is Muse only when it runs from this install's folder. An
+# app gets no language from macOS, and `ps` then changes each letter such as ë: so it is given one.
 # Any other program there is not ours, and its page is never opened.
 listener=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -n 1)
 if [ -n "$listener" ]; then
-  case "$(ps -p "$listener" -o command= 2>/dev/null)" in
+  case "$(LC_ALL=en_US.UTF-8 ps -p "$listener" -o command= 2>/dev/null)" in
     "$ROOT/"*) show ;;
   esac
   problem "Muse cannot start." "Another program on this Mac uses the address that Muse needs (port $PORT). Close that program, or restart the Mac. Then open Muse again."
@@ -395,6 +396,14 @@ LAUNCHER
   } >"$1" && chmod 755 "$1"
 }
 
+# Writes a program named install_name_tool that does nothing, to $1. uv runs one by that name for
+# each Python it downloads, and goes on well without it. macOS only has a placeholder for it,
+# which asks the person to install Apple's developer tools. Muse needs none of them.
+make_no_tool() {
+  printf '#!/bin/sh\n# Muse needs no developer tools. See make_no_tool in the installer.\nexit 1\n' >"$1" &&
+    chmod 755 "$1"
+}
+
 # get_muse [beside]. Puts this version in versions/<version>. A version that is there gets every
 # file anew, and keeps what Muse built inside it, so a repair does not download the models
 # again. With `beside`, for an update, the Muse that runs is left alone.
@@ -419,6 +428,7 @@ get_muse() {
     ln -s "../../../tools/uv-$UV_VERSION/uv" "$WORK/unpacked/$name/bin/uv" &&
     ln -s "../../../tools/ffmpeg-$FFMPEG_VERSION/ffmpeg" "$WORK/unpacked/$name/bin/ffmpeg" &&
     ln -s "../../../tools/ffprobe-$FFMPEG_VERSION/ffprobe" "$WORK/unpacked/$name/bin/ffprobe" &&
+    make_no_tool "$WORK/unpacked/$name/bin/install_name_tool" &&
     make_launcher "$WORK/unpacked/$name/launch.sh" ||
     fail "Could not write to your home folder."
   if [ "${1:-}" != beside ]; then
@@ -441,7 +451,7 @@ processes() {
   # The same folder may have been written in another way when Muse started.
   plain=$(cd "$ROOT" 2>/dev/null && pwd)
   real=$(cd "$ROOT" 2>/dev/null && pwd -P)
-  ps -x -ww -o pid=,command= 2>/dev/null | while read -r pid command; do
+  LC_ALL=en_US.UTF-8 ps -x -ww -o pid=,command= 2>/dev/null | while read -r pid command; do
     for folder in "$ROOT" "$plain" "$real"; do
       [ -n "$folder" ] || continue
       case "$command" in
@@ -496,13 +506,17 @@ make_icon() {
   iconutil -c icns -o "$1" "$set" >/dev/null 2>&1
 }
 
-# Makes Muse.app in the Applications folder of the home folder. The app is a few lines: it runs
-# the launcher of the version in use (make_launcher), so an update never has to change the app.
+# Makes Muse.app in the Applications folder of the home folder. Its program comes in the archive
+# (muse-app.c), and only runs open.sh. That is a few lines: it runs the launcher of the version
+# in use (make_launcher), so an update never has to change the app. The app's program is never a
+# script itself: on a Mac with no Rosetta, macOS then asks for Rosetta and does not open the app.
 # Before that, it lets the installer that began an update finish or undo a switch that was cut
 # off, so Muse never starts with half an update.
 make_app() {
   local app="$HOME/Applications/Muse.app"
   local new="$WORK/Muse.app"
+  local program="$ROOT/versions/$MUSE_VERSION/app/Muse"
+  [ -f "$program" ] || fail "The download of Muse holds no app." "$AGAIN."
   rm -rf "$new"
   mkdir -p "$new/Contents/MacOS" "$new/Contents/Resources" "$HOME/Applications" ||
     fail "Could not write to your home folder."
@@ -556,7 +570,8 @@ if [ ! -f "$ROOT/current/launch.sh" ]; then
 fi
 exec /bin/bash "$ROOT/current/launch.sh"
 APP
-  } >"$new/Contents/MacOS/Muse" || fail "Could not write to your home folder."
+  } >"$new/Contents/Resources/open.sh" || fail "Could not write to your home folder."
+  cp "$program" "$new/Contents/MacOS/Muse" || fail "Could not write to your home folder."
   chmod 755 "$new/Contents/MacOS/Muse" || fail "Could not write to your home folder."
   make_icon "$new/Contents/Resources/Muse.icns" || rm -f "$new/Contents/Resources/Muse.icns"
   rm -rf "$app"
@@ -701,7 +716,7 @@ lock_held() {
   esac
   [ "$pid" != "$$" ] || return 1
   kill -0 "$pid" 2>/dev/null || return 1
-  case "$(ps -p "$pid" -o command= 2>/dev/null)" in
+  case "$(LC_ALL=en_US.UTF-8 ps -p "$pid" -o command= 2>/dev/null)" in
     *"/update/install.sh"*) return 0 ;;
   esac
   return 1
@@ -990,7 +1005,7 @@ runs_now() {
   listener=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -n 1)
   [ -n "$listener" ] || return 1
   processes server | grep -qx "$listener" || return 1
-  case "$(ps -p "$listener" -o command= 2>/dev/null)" in
+  case "$(LC_ALL=en_US.UTF-8 ps -p "$listener" -o command= 2>/dev/null)" in
     *"/versions/$1/bin/bun main.js"*) ;;
     *) return 1 ;;
   esac
@@ -1402,7 +1417,11 @@ main() {
   say "To open it: press Command and Space, type Muse, and press Return."
   say "At its first start Muse downloads what it needs to listen to songs. The page shows how far it is."
   if [ "${MUSE_INSTALL_OPEN:-1}" != 0 ]; then
-    open "$HOME/Applications/Muse.app"
+    # macOS remembers what kind of app was there before. This makes it look again.
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
+      -f "$HOME/Applications/Muse.app" >/dev/null 2>&1
+    open "$HOME/Applications/Muse.app" 2>/dev/null ||
+      say "Muse did not open by itself. Open it as the lines above say."
   fi
 }
 

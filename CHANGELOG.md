@@ -4,6 +4,11 @@ What is new in each version of Muse, in a few words.
 
 ## Next
 
+## 0.3.1
+
+- Muse opens on a new Mac, and no longer asks for Rosetta or for developer tools.
+- Sections are fewer and longer. To update your songs, start the batch on the Queue page.
+
 ## 0.3.0
 
 - The first version of Muse.
