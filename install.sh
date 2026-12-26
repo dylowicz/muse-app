@@ -30,10 +30,10 @@
 # copy that is out: server/update/contract.ts holds it. Read it before you change this file.
 
 # An older Muse reads the next line to see what this installs (server/update/contract.ts).
-MUSE_VERSION='0.3.1'
+MUSE_VERSION='0.3.2'
 # Where the files of this version are, and the SHA-256 of its archive.
-MUSE_BASE_URL='https://github.com/dylowicz/muse-app/releases/download/v0.3.1'
-MUSE_ARCHIVE_SHA256='c8dbfc5b86751040736a57e9c3f8153e2e47694f6bfff5171df76bc024d37a79'
+MUSE_BASE_URL='https://github.com/dylowicz/muse-app/releases/download/v0.3.2'
+MUSE_ARCHIVE_SHA256='444eef559cb2b844b3d5bf6a2c4ae5de2f263a338c398abc384db17f2ef97405'
 
 # The pinned programs. Each line: version, address, SHA-256 of the download.
 BUN_VERSION='1.5.0'
