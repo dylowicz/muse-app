@@ -24,6 +24,7 @@ The models that listen to your songs. A licence here is the one the publisher of
 - Chords: the [lv-chordia](https://pypi.org/project/lv-chordia/) models by Junyan Jiang, Ke Chen, Wei Li and Gus Xia. The page states no licence for the weights on their own. The package that holds them is MIT.
 - Key: [S-KEY](https://github.com/deezer/skey) by Deezer. Code: MIT. The page states that you may use the weights only for non-commercial research purposes.
 - Sections: [All-In-One](https://huggingface.co/taejunkim/allinone) by Taejun Kim and Juhan Nam. The page of the weights states MIT.
+- Words: [wav2vec 2.0](https://huggingface.co/facebook/wav2vec2-base-960h) (wav2vec2-base-960h) by Meta. The page of the weights states Apache-2.0.
 
 ## Programs
 
